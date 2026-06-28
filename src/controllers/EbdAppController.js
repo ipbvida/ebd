@@ -93,6 +93,7 @@ export class EbdAppController {
       lessonStudentResults: [],
       submissions: [],
       assessments: [],
+      attendances: [],
       lessonSteps: ["Informações", "Mídia", "Atividades", "Publicação"],
       activityTypes: ACTIVITY_TYPES,
       nav: [
@@ -610,11 +611,41 @@ export class EbdAppController {
         );
       },
       studentIsOnline(student) {
-        return this.submissions.some(
+        return this.attendances.some(
           (item) =>
             item.userId === student.id &&
-            (!this.activeRoom || item.room === this.activeRoom.name),
+            item.type === "room_join" &&
+            (!this.activeRoom ||
+              item.room === this.activeRoom.name ||
+              item.roomId === this.activeRoom.id),
         );
+      },
+      get currentAttendanceState() {
+        const lesson = this.currentLiveLesson;
+        if (!lesson) return null;
+        return this.attendances.find(
+          (item) => item.lessonId === lesson.id && item.type === "call_open",
+        );
+      },
+      get isAttendanceOpen() {
+        return Boolean(this.currentAttendanceState?.open || this.currentLiveLesson?.attendanceOpen);
+      },
+      studentPresenceState(userId, lesson = this.currentLiveLesson) {
+        if (!lesson || !userId) return null;
+        return this.attendances.find(
+          (item) => item.lessonId === lesson.id && item.userId === userId,
+        );
+      },
+      studentPresenceLabel(student) {
+        const state = this.studentPresenceState(student.id);
+        if (state?.teacherValidatedAt) return "Validado pelo professor";
+        if (state?.studentConfirmedAt) return "Aluno marcou presença";
+        if (this.studentIsOnline(student)) return "Entrou na sala";
+        return "Ainda não entrou";
+      },
+      studentPresenceOk(student) {
+        const state = this.studentPresenceState(student.id);
+        return Boolean(state?.teacherValidatedAt || state?.studentConfirmedAt || this.studentIsOnline(student));
       },
       get liveLessons() {
         return this.lessons.filter(
@@ -918,6 +949,7 @@ export class EbdAppController {
         this.users = [this.currentUser].filter((user) => user?.id);
         this.students = [];
         this.liveActivities = [];
+        this.attendances = [];
         this.notifications = [];
         this.selectedLesson = null;
         this.selectedRoom = null;
@@ -998,6 +1030,13 @@ export class EbdAppController {
             recordId: record.id,
             ...record.payload,
           }));
+        this.attendances = records.data
+          .filter((record) => record.kind === "attendance")
+          .map((record) => ({
+            id: record.externalId || record.id,
+            recordId: record.id,
+            ...record.payload,
+          }));
         const remoteNotifications = records.data
           .filter((record) => record.kind === "notification")
           .map((record) => ({
@@ -1052,8 +1091,15 @@ export class EbdAppController {
             }));
           this.notifications = [...resetNotifications, ...this.notifications];
         }
+        const applicableNotifications = remoteNotifications.filter((note) =>
+          this.notificationAppliesToUser(note),
+        );
+        const knownNotificationIds = new Set(this.notifications.map((note) => note.id));
+        applicableNotifications
+          .filter((note) => !knownNotificationIds.has(note.id))
+          .forEach((note) => this.notifyDevice(note.title, note.message, note.icon));
         this.notifications = [
-          ...remoteNotifications.filter((note) => this.notificationAppliesToUser(note)),
+          ...applicableNotifications,
           ...this.notifications.filter(
             (note) => !remoteNotifications.some((remote) => remote.id === note.id),
           ),
@@ -1218,15 +1264,58 @@ export class EbdAppController {
       },
       openLesson(lesson) {
         this.selectedLesson = lesson;
+        if (lesson.type === "live") {
+          this.view = "live";
+          this.scheduleLiveEndWarnings(lesson);
+          if (this.settings.narration)
+            this.speak(`${lesson.title}. Aula ao vivo em ${lesson.room}.`);
+          return;
+        }
         const first = lesson.activities?.[0];
         if (first) this.openActivityPlayer(first);
         else this.toast(`Aula “${lesson.title}” aberta.`, "info");
         if (this.settings.narration)
           this.speak(`${lesson.title}. ${lesson.description}`);
       },
-      openRoom(room) {
+      async openRoom(room) {
         this.selectedRoom = room;
         this.view = "roomDetail";
+        if (this.isStudent) await this.registerRoomJoin(room);
+      },
+      async saveAttendanceRecord(record) {
+        const index = this.attendances.findIndex((item) => item.id === record.id);
+        if (index >= 0) this.attendances.splice(index, 1, { ...this.attendances[index], ...record });
+        else this.attendances.unshift(record);
+        if (controller.apiClient.isConfigured && this.session?.token)
+          await controller.apiClient.upsertRecord(this.session.token, "attendance", record);
+      },
+      async registerRoomJoin(room) {
+        if (!room || !this.currentUser?.id) return;
+        const record = {
+          id: `room-join-${room.id || room.name}-${this.currentUser.id}`,
+          type: "room_join",
+          room: room.name,
+          roomId: room.id,
+          userId: this.currentUser.id,
+          userName: this.currentUser.name,
+          ownerId: this.currentUser.id,
+          visibility: "public",
+          joinedAt: new Date().toISOString(),
+          status: "active",
+        };
+        await this.saveAttendanceRecord(record).catch((error) =>
+          this.toast(`Falha ao registrar entrada: ${error.message}`, "error"),
+        );
+        await this.publishNotification({
+          id: `teacher-room-join-${room.id || room.name}-${this.currentUser.id}-${Date.now()}`,
+          title: "Aluno entrou na sala",
+          message: `${this.currentUser.name} entrou em ${room.name}.`,
+          icon: "bi-door-open",
+          room: room.name,
+          roomId: room.id,
+          role: "teacher",
+          type: "room_join",
+        });
       },
       openRoomEditor(room = null) {
         if (!this.canManage) {
@@ -1463,6 +1552,15 @@ export class EbdAppController {
         const index = this.submissions.findIndex((item) => item.id === submission.id);
         if (index >= 0) this.submissions.splice(index, 1, submission);
         else this.submissions.unshift(submission);
+        this.publishNotification({
+          title: "Atividade respondida",
+          message: `${this.currentUser.name} concluiu ${this.selectedActivity?.title || this.selectedActivity?.kind}.`,
+          icon: "bi-check2-circle",
+          room: submission.room,
+          lessonId: submission.lessonId,
+          role: "teacher",
+          type: "activity_submission",
+        }).catch(() => {});
         this.activitySubmitted = true;
         this.activityFeedback = feedback;
         this.refreshStats();
@@ -1648,7 +1746,7 @@ export class EbdAppController {
       openLessonResults(lesson) {
         this.selectedLesson = lesson;
         this.lessonStudentResults = this.students
-          .filter((student) => !lesson.room || student.room === lesson.room)
+          .filter((student) => !lesson.room || this.roomMatchesUser({ name: lesson.room, id: lesson.roomId }, student))
           .map((student) => {
             const submissions = this.submissions.filter(
               (item) => item.lessonId === lesson.id && item.userId === student.id,
@@ -1664,7 +1762,8 @@ export class EbdAppController {
             return {
               ...student,
               submissions,
-              present: submissions.length > 0 || student.present,
+              present: this.studentPresenceOk(student) || submissions.length > 0 || student.present,
+              presenceLabel: this.studentPresenceLabel(student),
               gradeValue: assessment?.grade ?? average,
               feedback: assessment?.feedback || "",
               evidence: submissions.length
@@ -1973,28 +2072,141 @@ export class EbdAppController {
         reader.onload = () => (this.lessonForm.image = reader.result);
         reader.readAsDataURL(file);
       },
-      toggleAttendance() {
-        this.attendanceOpen = !this.attendanceOpen;
-        this.addNotification(
-          this.attendanceOpen ? "Chamada aberta" : "Chamada encerrada",
-          this.attendanceOpen
-            ? "Confirme sua presença na aula ao vivo."
-            : "O registro de presença foi encerrado.",
-          "bi-person-check",
+      async toggleAttendance() {
+        const lesson = this.currentLiveLesson;
+        if (!lesson) {
+          this.toast("Selecione uma aula ao vivo para abrir a chamada.", "error");
+          return;
+        }
+        const open = !this.isAttendanceOpen;
+        this.attendanceOpen = open;
+        lesson.attendanceOpen = open;
+        const record = {
+          id: `call-${lesson.id}`,
+          type: "call_open",
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          room: lesson.room,
+          roomId: lesson.roomId,
+          ownerId: this.currentUser.id,
+          teacherId: this.currentUser.id,
+          visibility: "public",
+          open,
+          openedAt: open ? new Date().toISOString() : this.currentAttendanceState?.openedAt,
+          closedAt: open ? null : new Date().toISOString(),
+          status: open ? "open" : "closed",
+        };
+        await this.saveAttendanceRecord(record).catch((error) =>
+          this.toast(`Falha ao salvar chamada: ${error.message}`, "error"),
         );
+        await this.publishNotification({
+          title: open ? "Chamada aberta" : "Chamada encerrada",
+          message: open
+            ? `${lesson.title}: confirme sua presença.`
+            : `${lesson.title}: chamada encerrada.`,
+          icon: "bi-person-check",
+          room: lesson.room,
+          roomId: lesson.roomId,
+          lessonId: lesson.id,
+          role: "student",
+          type: open ? "attendance_open" : "attendance_closed",
+        });
+        this.scheduleLiveEndWarnings(lesson);
       },
-      confirmPresence() {
+      async confirmPresence() {
+        const lesson = this.currentLiveLesson;
+        if (!lesson || !this.isAttendanceOpen) {
+          this.toast("A chamada ainda não está aberta.", "error");
+          return;
+        }
         const student =
           this.students.find((item) => item.id === this.currentUser.id) ||
-          this.students[0];
+          { ...this.currentUser, id: this.currentUser.id };
         if (student) student.present = true;
+        const record = {
+          id: `presence-${lesson.id}-${this.currentUser.id}`,
+          type: "presence",
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          room: lesson.room,
+          roomId: lesson.roomId,
+          userId: this.currentUser.id,
+          userName: this.currentUser.name,
+          ownerId: this.currentUser.id,
+          visibility: "public",
+          studentConfirmedAt: new Date().toISOString(),
+          status: "student_confirmed",
+        };
+        await this.saveAttendanceRecord(record).catch((error) =>
+          this.toast(`Falha ao registrar presença: ${error.message}`, "error"),
+        );
+        await this.publishNotification({
+          title: "Aluno marcou presença",
+          message: `${this.currentUser.name} confirmou presença em ${lesson.title}.`,
+          icon: "bi-person-check-fill",
+          room: lesson.room,
+          roomId: lesson.roomId,
+          lessonId: lesson.id,
+          role: "teacher",
+          type: "student_presence",
+        });
         this.toast("Presença registrada.", "success");
         this.showSuccess();
+      },
+      async validatePresence(student) {
+        const lesson = this.currentLiveLesson || this.selectedLesson;
+        if (!lesson || !student) return;
+        const current = this.studentPresenceState(student.id, lesson) || {};
+        const record = {
+          id: `presence-${lesson.id}-${student.id}`,
+          type: "presence",
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          room: lesson.room,
+          roomId: lesson.roomId,
+          userId: student.id,
+          userName: student.name,
+          ownerId: student.id,
+          visibility: "public",
+          ...current,
+          teacherId: this.currentUser.id,
+          teacherValidatedAt: new Date().toISOString(),
+          status: "teacher_validated",
+        };
+        await this.saveAttendanceRecord(record).catch((error) =>
+          this.toast(`Falha ao validar presença: ${error.message}`, "error"),
+        );
+        student.present = true;
+        this.toast(`Presença de ${student.name} validada.`, "success");
+      },
+      scheduleLiveEndWarnings(lesson) {
+        if (!lesson || !this.canManage) return;
+        const duration = Number(lesson.duration || 60);
+        if (!duration || duration <= 10) return;
+        window.clearTimeout(this.liveWarn10);
+        window.clearTimeout(this.liveWarn5);
+        this.liveWarn10 = window.setTimeout(
+          () => this.addNotification("Faltam 10 minutos", `${lesson.title} está perto de encerrar.`, "bi-clock-history"),
+          Math.max(0, (duration - 10) * 60000),
+        );
+        this.liveWarn5 = window.setTimeout(
+          () => this.addNotification("Faltam 5 minutos", `Prepare o encerramento de ${lesson.title}.`, "bi-alarm"),
+          Math.max(0, (duration - 5) * 60000),
+        );
       },
       toggleActivity(a) {
         a.enabled = !a.enabled;
         if (a.enabled)
-          this.addNotification("Atividade liberada", a.title, "bi-unlock");
+          this.publishNotification({
+            title: "Atividade liberada",
+            message: `${a.title} foi liberada para responder.`,
+            icon: "bi-unlock",
+            room: this.currentLiveLesson?.room || this.activeRoom?.name,
+            roomId: this.currentLiveLesson?.roomId || this.activeRoom?.id,
+            lessonId: this.currentLiveLesson?.id,
+            role: "student",
+            type: "activity_enabled",
+          });
       },
       startActivity(a) {
         this.openActivityPlayer(a);
@@ -2055,6 +2267,9 @@ export class EbdAppController {
           icon,
           read: false,
         });
+        this.notifyDevice(title, message, icon);
+      },
+      notifyDevice(title, message, icon = "bi-info-circle") {
         this.playSound();
         if (
           this.settings.push &&
@@ -2082,7 +2297,7 @@ export class EbdAppController {
             });
         }
       },
-      async publishStudentNotification(payload) {
+      async publishNotification(payload) {
         const notification = {
           id: payload.id || crypto.randomUUID(),
           ...payload,
@@ -2096,7 +2311,11 @@ export class EbdAppController {
             .upsertRecord(this.session.token, "notification", notification)
             .catch((error) => this.toast(`Falha ao notificar alunos: ${error.message}`, "error"));
         }
-        this.addNotification(notification.title, notification.message, notification.icon);
+        if (this.notificationAppliesToUser(notification))
+          this.addNotification(notification.title, notification.message, notification.icon);
+      },
+      async publishStudentNotification(payload) {
+        return this.publishNotification(payload);
       },
       playSound() {
         if (!this.settings.sound) return;

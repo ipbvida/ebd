@@ -1,4 +1,4 @@
-const CACHE = "ebd-vida-v4";
+const CACHE = "ebd-vida-v5";
 const CORE = [
   "./",
   "./index.html",

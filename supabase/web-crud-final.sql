@@ -109,6 +109,16 @@ using (
         and visibility = 'public'
         and coalesce(payload_json->>'role', 'student') = 'student'
       )
+      or (
+        kind = 'attendance'
+        and visibility = 'public'
+        and (
+          payload_json->>'room' = any(public.ebd_room_ids())
+          or payload_json->>'roomId' = any(public.ebd_room_ids())
+          or room_id = any(public.ebd_room_ids())
+          or payload_json->>'type' = 'call_open'
+        )
+      )
     )
   )
 );

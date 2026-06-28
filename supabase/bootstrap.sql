@@ -242,6 +242,17 @@ using (
         and visibility = 'public'
         and coalesce(payload_json->>'role', 'student') = 'student'
       )
+      or (
+        kind = 'attendance'
+        and visibility = 'public'
+        and (
+          room_id is null
+          or room_id = ''
+          or room_id = public.current_profile_room()
+          or payload_json->>'room' = public.current_profile_room()
+          or payload_json->>'type' = 'call_open'
+        )
+      )
     )
   )
 );
