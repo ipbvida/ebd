@@ -48,7 +48,7 @@ create table if not exists public.ebd_records (
       'submission',
       'assessment',
       'attendance',
-      'notification_state',
+      'notification','notification_state',
       'profile',
       'system_config',
       'push_subscription'
@@ -219,7 +219,7 @@ using (
       visibility = 'public'
       or owner_id = auth.uid()::text
       or payload_json->>'creatorId' = auth.uid()::text
-      or kind in ('room', 'user', 'submission', 'assessment', 'attendance')
+      or kind in ('room', 'user', 'submission', 'assessment', 'attendance','notification')
     )
   )
   or (
@@ -236,6 +236,11 @@ using (
           or room_id = public.current_profile_room()
           or payload_json->>'room' = public.current_profile_room()
         )
+      )
+      or (
+        kind = 'notification'
+        and visibility = 'public'
+        and coalesce(payload_json->>'role', 'student') = 'student'
       )
     )
   )
@@ -274,15 +279,13 @@ using (
     and (
       owner_id = auth.uid()::text
       or payload_json->>'creatorId' = auth.uid()::text
-      or kind in ('submission', 'assessment', 'attendance')
+      or kind in ('submission', 'assessment', 'attendance','notification')
     )
   )
   or (
     public.current_profile_role() = 'student'
-    and (
-      owner_id = auth.uid()::text
-      or payload_json->>'userId' = auth.uid()::text
-    )
+    and kind in ('submission', 'attendance', 'notification_state', 'profile')
+    and (owner_id = auth.uid()::text or payload_json->>'userId' = auth.uid()::text)
   )
 )
 with check (
@@ -546,4 +549,5 @@ select
   'ALTERE_ESTA_SENHA_ANTES_DE_EXECUTAR' as admin_initial_password,
   count(*) filter (where kind = 'room') as seeded_rooms
 from public.ebd_records;
+
 

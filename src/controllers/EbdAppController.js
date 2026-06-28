@@ -66,10 +66,13 @@ export class EbdAppController {
       newActivityKind: "",
       attendanceOpen: false,
       successBurst: false,
+      installPromptEvent: null,
+      installDismissed: localStorage.getItem("ebd_install_dismissed") === "1",
+      notificationPoller: null,
       toasts: [],
       charts: {},
       defaultAvatar: DEFAULT_AVATAR,
-      loginForm: { email: "admin@ipv.com.br", password: "" },
+      loginForm: { email: "", password: "" },
       passwordForm: { currentPassword: "", newPassword: "", confirmPassword: "" },
       passwordResetRequests: [],
       settings: {
@@ -482,6 +485,10 @@ export class EbdAppController {
       },
       async init() {
         this.loadSettings();
+        window.addEventListener("beforeinstallprompt", (event) => {
+          event.preventDefault();
+          this.installPromptEvent = event;
+        });
         const saved = localStorage.getItem("ebd_session");
         if (saved) {
           this.session = JSON.parse(saved);
@@ -518,6 +525,7 @@ export class EbdAppController {
               this.currentUser = this.session.user;
               this.profileForm = { ...this.currentUser };
               await this.loadRemoteRecords();
+              this.startNotificationPolling();
             } catch (error) {
               this.loginError = error.message;
               this.logout();
@@ -534,6 +542,23 @@ export class EbdAppController {
         if ("serviceWorker" in navigator)
           navigator.serviceWorker.register("./sw.js").catch(console.warn);
         this.$nextTick(() => this.initTooltips());
+      },
+      get showInstallBanner() {
+        return Boolean(
+          this.session &&
+            !this.installDismissed &&
+            !this.isStandaloneApp &&
+            (this.installPromptEvent || this.isMobileDevice),
+        );
+      },
+      get isStandaloneApp() {
+        return Boolean(
+          window.matchMedia("(display-mode: standalone)").matches ||
+            window.navigator.standalone,
+        );
+      },
+      get isMobileDevice() {
+        return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
       },
       get visibleNav() {
         return this.nav.filter(
@@ -741,6 +766,16 @@ export class EbdAppController {
         const ageGroup = String(this.currentUser.ageGroup || "").toLowerCase().trim();
         return Boolean(ageGroup && this.roomAgeGroups(room).includes(ageGroup));
       },
+      notificationAppliesToUser(note) {
+        if (!note) return false;
+        if (this.canManage) return true;
+        if (note.role && note.role !== this.currentRole) return false;
+        const room = this.rooms.find(
+          (item) => item.id === note.roomId || item.name === note.room,
+        );
+        if (!room) return true;
+        return this.roomAllowedForStudent(room);
+      },
       lessonTooltip(lesson) {
         const visibility =
           lesson.visibility === "private"
@@ -824,6 +859,7 @@ export class EbdAppController {
           this.view = "dashboard";
           localStorage.setItem("ebd_session", JSON.stringify(this.session));
           await this.loadRemoteRecords();
+          this.startNotificationPolling();
           this.$nextTick(() => this.renderCharts());
           this.toast("Acesso realizado com sucesso.", "success");
         } catch (e) {
@@ -886,7 +922,16 @@ export class EbdAppController {
         this.selectedLesson = null;
         this.selectedRoom = null;
       },
+      startNotificationPolling() {
+        if (this.notificationPoller) clearInterval(this.notificationPoller);
+        if (!controller.apiClient.isConfigured || !this.session?.token || this.session.token === "demo-token") return;
+        this.notificationPoller = setInterval(() => {
+          this.loadRemoteRecords().catch(() => {});
+        }, 45000);
+      },
       logout() {
+        if (this.notificationPoller) clearInterval(this.notificationPoller);
+        this.notificationPoller = null;
         localStorage.removeItem("ebd_session");
         this.session = null;
         this.currentUser = {};
@@ -953,6 +998,16 @@ export class EbdAppController {
             recordId: record.id,
             ...record.payload,
           }));
+        const remoteNotifications = records.data
+          .filter((record) => record.kind === "notification")
+          .map((record) => ({
+            id: record.externalId || record.id,
+            recordId: record.id,
+            read: false,
+            time: "Agora",
+            icon: "bi-info-circle",
+            ...record.payload,
+          }));
         this.lessons = lessons;
         this.rooms = rooms;
         this.users = users.length
@@ -997,6 +1052,12 @@ export class EbdAppController {
             }));
           this.notifications = [...resetNotifications, ...this.notifications];
         }
+        this.notifications = [
+          ...remoteNotifications.filter((note) => this.notificationAppliesToUser(note)),
+          ...this.notifications.filter(
+            (note) => !remoteNotifications.some((remote) => remote.id === note.id),
+          ),
+        ];
         this.students = this.users
           .filter((user) => user.role === "student")
           .map((user) => ({
@@ -1558,6 +1619,21 @@ export class EbdAppController {
           lesson.title,
           "bi-journal-plus",
         );
+        if (lesson.type === "live" || lesson.published) {
+          await this.publishStudentNotification({
+            title: lesson.type === "live" ? "Sala ao vivo" : "Nova aula publicada",
+            message:
+              lesson.type === "live"
+                ? `${lesson.room} está ao vivo: ${lesson.title}`
+                : `${lesson.title} foi publicada em ${lesson.room}.`,
+            icon: lesson.type === "live" ? "bi-broadcast" : "bi-journal-plus",
+            room: lesson.room,
+            roomId: lesson.roomId,
+            lessonId: lesson.id,
+            role: "student",
+            type: lesson.type === "live" ? "live_lesson" : "lesson_published",
+          });
+        }
       },
       async deleteLesson(lesson) {
         if (!window.confirm(`Excluir a aula "${lesson.title}"?`)) return;
@@ -1931,6 +2007,25 @@ export class EbdAppController {
         this.filters = { rooms: [], types: [] };
         this.appliedFilters = { rooms: [], types: [] };
       },
+      async installApp() {
+        if (!this.installPromptEvent) {
+          this.toast("Android: menu do navegador > Instalar app. iPhone: compartilhar > Adicionar à Tela de Início.", "info");
+          return;
+        }
+        const promptEvent = this.installPromptEvent;
+        this.installPromptEvent = null;
+        promptEvent.prompt();
+        const result = await promptEvent.userChoice.catch(() => ({ outcome: "dismissed" }));
+        if (result.outcome === "accepted") {
+          this.installDismissed = true;
+          localStorage.setItem("ebd_install_dismissed", "1");
+          this.toast("App instalado.", "success");
+        }
+      },
+      dismissInstallBanner() {
+        this.installDismissed = true;
+        localStorage.setItem("ebd_install_dismissed", "1");
+      },
       removeFilter(f) {
         this.appliedFilters.rooms = this.appliedFilters.rooms.filter(
           (x) => x !== f,
@@ -1986,6 +2081,22 @@ export class EbdAppController {
               } catch (_) {}
             });
         }
+      },
+      async publishStudentNotification(payload) {
+        const notification = {
+          id: payload.id || crypto.randomUUID(),
+          ...payload,
+          createdAt: new Date().toISOString(),
+          ownerId: this.currentUser.id,
+          visibility: "public",
+          status: "active",
+        };
+        if (controller.apiClient.isConfigured && this.session?.token) {
+          await controller.apiClient
+            .upsertRecord(this.session.token, "notification", notification)
+            .catch((error) => this.toast(`Falha ao notificar alunos: ${error.message}`, "error"));
+        }
+        this.addNotification(notification.title, notification.message, notification.icon);
       },
       playSound() {
         if (!this.settings.sound) return;

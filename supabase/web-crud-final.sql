@@ -13,6 +13,18 @@ alter table public.profiles
 alter table public.ebd_records enable row level security;
 alter table public.profiles enable row level security;
 
+do $$
+begin
+  alter table public.ebd_records drop constraint if exists ebd_records_kind_check;
+  alter table public.ebd_records add constraint ebd_records_kind_check check (
+    kind in (
+      'lesson','room','user','submission','assessment','attendance',
+      'notification','notification_state','push_subscription',
+      'password_reset_request','profile','system_config'
+    )
+  );
+end $$;
+
 create or replace function public.ebd_role()
 returns text
 language sql
@@ -63,7 +75,7 @@ using (
       visibility = 'public'
       or owner_id = auth.uid()::text
       or payload_json->>'creatorId' = auth.uid()::text
-      or kind in ('room', 'user', 'submission', 'assessment', 'attendance')
+      or kind in ('room', 'user', 'submission', 'assessment', 'attendance','notification')
     )
   )
   or (
@@ -92,6 +104,11 @@ using (
           or room_id = any(public.ebd_room_ids())
         )
       )
+      or (
+        kind = 'notification'
+        and visibility = 'public'
+        and coalesce(payload_json->>'role', 'student') = 'student'
+      )
     )
   )
 );
@@ -104,7 +121,7 @@ with check (
   public.ebd_role() = 'admin'
   or (
     public.ebd_role() = 'teacher'
-    and kind in ('lesson','room','user','submission','assessment','attendance','notification_state','push_subscription')
+    and kind in ('lesson','room','user','submission','assessment','attendance','notification','notification_state','push_subscription')
     and coalesce(payload_json->>'role', 'student') not in ('admin','teacher')
   )
   or (
@@ -126,7 +143,7 @@ using (
     and (
       owner_id = auth.uid()::text
       or payload_json->>'creatorId' = auth.uid()::text
-      or kind in ('submission','assessment','attendance')
+      or kind in ('submission','assessment','attendance','notification')
     )
   )
   or (
@@ -150,7 +167,7 @@ using (
   public.ebd_role() = 'admin'
   or (
     public.ebd_role() = 'teacher'
-    and kind in ('lesson','room','submission','assessment','attendance')
+    and kind in ('lesson','room','submission','assessment','attendance','notification')
     and (owner_id = auth.uid()::text or payload_json->>'creatorId' = auth.uid()::text)
   )
 );
@@ -544,7 +561,7 @@ begin
   if caller_role = 'admin' then
     null;
   elsif caller_role = 'teacher' then
-    if record_kind not in ('lesson','room','user','submission','assessment','attendance','notification_state','push_subscription','password_reset_request') then
+    if record_kind not in ('lesson','room','user','submission','assessment','attendance','notification','notification_state','push_subscription','password_reset_request') then
       raise exception 'Professor nao pode salvar este tipo de registro.';
     end if;
     if coalesce(record_payload->>'role', 'student') in ('admin','teacher') and record_kind = 'user' then
@@ -700,4 +717,5 @@ select
   exists(select 1 from pg_proc where proname = 'ebd_request_password_reset') as request_password_reset_rpc,
   exists(select 1 from pg_proc where proname = 'ebd_change_own_password') as change_own_password_rpc,
   exists(select 1 from pg_proc where proname = 'ebd_upsert_record') as upsert_record_rpc;
+
 

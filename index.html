@@ -39,7 +39,7 @@
             <h2>Acesse sua conta</h2>
             <p class="text-secondary">Entre para continuar sua jornada de aprendizado.</p>
             <label class="form-label mt-3">E-mail</label>
-            <div class="input-icon"><i class="bi bi-envelope"></i><input class="form-control" type="email" x-model.trim="loginForm.email" autocomplete="email" required></div>
+            <div class="input-icon"><i class="bi bi-envelope"></i><input class="form-control" type="email" x-model.trim="loginForm.email" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
             <label class="form-label mt-3">Senha</label>
             <div class="input-icon"><i class="bi bi-lock"></i><input class="form-control" :type="showPassword ? 'text' : 'password'" x-model="loginForm.password" autocomplete="current-password" required><button type="button" @click="showPassword=!showPassword" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"><i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i></button></div>
             <div class="alert alert-danger mt-3" x-show="loginError" x-text="loginError"></div>
@@ -91,6 +91,15 @@
           </header>
 
           <section class="page-container">
+            <div class="install-banner" x-show="showInstallBanner" x-transition x-cloak>
+              <span class="install-banner-icon"><i class="bi bi-phone"></i></span>
+              <div>
+                <strong>Instalar EBD Vida</strong>
+                <small>Use como app no celular e receba avisos da sua turma.</small>
+              </div>
+              <button class="btn btn-primary btn-sm" type="button" @click="installApp()">Instalar</button>
+              <button class="icon-btn" type="button" @click="dismissInstallBanner()" aria-label="Fechar aviso de instalação"><i class="bi bi-x-lg"></i></button>
+            </div>
             <template x-if="view==='dashboard'"><div>
               <div class="page-heading"><div><p class="eyebrow" x-text="greeting"></p><h1 x-text="dashboardTitle"></h1><p x-text="dashboardSubtitle"></p></div><div class="heading-actions"><button class="btn btn-outline-primary" @click="openFilters=true"><i class="bi bi-funnel"></i> Filtros</button><button class="btn btn-primary" x-show="canManage" x-cloak @click="openLessonEditor()"><i class="bi bi-plus-lg"></i> Nova aula</button></div></div>
               <div class="filter-summary" x-show="activeFilters.length"><span>Filtros ativos:</span><template x-for="f in activeFilters"><button class="filter-chip" @click="removeFilter(f)" x-text="f + ' ×'"></button></template><button class="btn btn-sm btn-link" @click="clearFilters()">Limpar</button></div>
