@@ -30,22 +30,21 @@
           </div>
         </section>
         <section class="auth-panel">
-          <form class="auth-card" @submit.prevent="login()">
+          <form class="auth-card" @submit.prevent="registerOpen ? registerStudent() : login()">
             <div class="d-flex align-items-center gap-3 mb-4 d-lg-none">
               <div class="brand-mark small"><i class="bi bi-book-half"></i></div>
               <strong>EBD Vida</strong>
             </div>
-            <p class="eyebrow">BEM-VINDO</p>
-            <h2>Acesse sua conta</h2>
-            <p class="text-secondary">Entre para continuar sua jornada de aprendizado.</p>
-            <label class="form-label mt-3">E-mail</label>
-            <div class="input-icon"><i class="bi bi-envelope"></i><input class="form-control" type="email" x-model.trim="loginForm.email" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
-            <label class="form-label mt-3">Senha</label>
-            <div class="input-icon"><i class="bi bi-lock"></i><input class="form-control" :type="showPassword ? 'text' : 'password'" x-model="loginForm.password" autocomplete="current-password" required><button type="button" @click="showPassword=!showPassword" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"><i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i></button></div>
+            <p class="eyebrow" x-text="registerOpen ? 'NOVA CONTA' : 'BEM-VINDO'"></p>
+            <h2 x-text="registerOpen ? 'Criar conta de aluno' : 'Acesse sua conta'"></h2>
+            <p class="text-secondary" x-text="registerOpen ? 'Cadastre-se como aluno para acessar as salas disponíveis.' : 'Entre para continuar sua jornada de aprendizado.'"></p>
+            <template x-if="!registerOpen"><div><label class="form-label mt-3">E-mail</label><div class="input-icon"><i class="bi bi-envelope"></i><input class="form-control" type="email" x-model.trim="loginForm.email" autocomplete="off" autocapitalize="none" spellcheck="false" required></div><label class="form-label mt-3">Senha</label><div class="input-icon"><i class="bi bi-lock"></i><input class="form-control" :type="showPassword ? 'text' : 'password'" x-model="loginForm.password" autocomplete="current-password" required><button type="button" @click="showPassword=!showPassword" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"><i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i></button></div></div></template>
+            <template x-if="registerOpen"><div><label class="form-label mt-3">Nome completo</label><div class="input-icon"><i class="bi bi-person"></i><input class="form-control" x-model.trim="registerForm.name" autocomplete="name" required></div><label class="form-label mt-3">E-mail</label><div class="input-icon"><i class="bi bi-envelope"></i><input class="form-control" type="email" x-model.trim="registerForm.email" autocomplete="off" autocapitalize="none" spellcheck="false" required></div><div class="form-grid mt-3"><div><label class="form-label">Faixa</label><select class="form-select" x-model="registerForm.ageGroup"><option value="">Sem restrição</option><option value="criança">Criança</option><option value="teen">Teen</option><option value="jovem">Jovem</option><option value="adulto">Adulto</option><option value="catecúmeno">Catecúmeno</option></select></div><div><label class="form-label">Nascimento</label><input class="form-control" type="date" x-model="registerForm.birthDate"></div></div><label class="form-label mt-3">Senha</label><div class="input-icon"><i class="bi bi-lock"></i><input class="form-control" :type="showPassword ? 'text' : 'password'" x-model="registerForm.password" autocomplete="new-password" minlength="10" required><button type="button" @click="showPassword=!showPassword" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"><i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i></button></div><label class="form-label mt-3">Confirmar senha</label><div class="input-icon"><i class="bi bi-shield-lock"></i><input class="form-control" :type="showPassword ? 'text' : 'password'" x-model="registerForm.confirmPassword" autocomplete="new-password" minlength="10" required></div><small class="form-text">Este cadastro cria somente perfil de aluno.</small></div></template>
             <div class="alert alert-danger mt-3" x-show="loginError" x-text="loginError"></div>
-            <button class="btn btn-primary btn-lg w-100 mt-4" :disabled="busy"><span x-show="!busy">Entrar</span><span x-show="busy" class="spinner-border spinner-border-sm"></span></button>
-            <button type="button" class="btn btn-link w-100 mt-2" @click="requestPasswordReset()" :disabled="busy">Esqueci minha senha</button>
-            <button type="button" class="btn btn-link w-100 mt-2" @click="useDemo()">Acessar demonstração</button>
+            <button class="btn btn-primary btn-lg w-100 mt-4" :disabled="busy"><span x-show="!busy" x-text="registerOpen ? 'Criar conta' : 'Entrar'"></span><span x-show="busy" class="spinner-border spinner-border-sm"></span></button>
+            <button type="button" class="btn btn-link w-100 mt-2" x-show="!registerOpen" @click="requestPasswordReset()" :disabled="busy">Esqueci minha senha</button>
+            <button type="button" class="btn btn-outline-primary w-100 mt-2" @click="registerOpen=!registerOpen; loginError=''" x-text="registerOpen ? 'Já tenho conta' : 'Criar conta de aluno'"></button>
+            <button type="button" class="btn btn-link w-100 mt-2" x-show="!registerOpen" @click="useDemo()">Acessar demonstração</button>
             <p class="security-note"><i class="bi bi-shield-check"></i> Seus dados são transmitidos por conexão segura.</p>
           </form>
         </section>

@@ -56,6 +56,7 @@ export class EbdAppController {
       wordSearch: { grid: [], placements: [], selected: [], found: [] },
       busy: false,
       loginError: "",
+      registerOpen: false,
       showPassword: false,
       globalSearch: "",
       userSearch: "",
@@ -73,6 +74,14 @@ export class EbdAppController {
       charts: {},
       defaultAvatar: DEFAULT_AVATAR,
       loginForm: { email: "", password: "" },
+      registerForm: {
+        name: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        ageGroup: "",
+        birthDate: "",
+      },
       passwordForm: { currentPassword: "", newPassword: "", confirmPassword: "" },
       passwordResetRequests: [],
       settings: {
@@ -910,6 +919,40 @@ export class EbdAppController {
         try {
           await controller.apiClient.requestPasswordReset(email);
           this.toast("Pedido enviado. Um administrador poderá redefinir sua senha.", "success");
+        } catch (error) {
+          this.loginError = error.message;
+        } finally {
+          this.busy = false;
+        }
+      },
+      async registerStudent() {
+        this.busy = true;
+        this.loginError = "";
+        try {
+          const form = {
+            ...this.registerForm,
+            name: String(this.registerForm.name || "").trim(),
+            email: String(this.registerForm.email || "").trim().toLowerCase(),
+          };
+          if (!form.name || !form.email || !form.password)
+            throw new Error("Preencha nome, e-mail e senha.");
+          if (form.password.length < 10)
+            throw new Error("A senha precisa ter pelo menos 10 caracteres.");
+          if (form.password !== form.confirmPassword)
+            throw new Error("As senhas não conferem.");
+          await controller.apiClient.registerStudent(form);
+          this.loginForm.email = form.email;
+          this.loginForm.password = "";
+          this.registerForm = {
+            name: "",
+            email: "",
+            password: "",
+            confirmPassword: "",
+            ageGroup: "",
+            birthDate: "",
+          };
+          this.registerOpen = false;
+          this.toast("Conta de aluno criada. Faça login para continuar.", "success");
         } catch (error) {
           this.loginError = error.message;
         } finally {

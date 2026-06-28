@@ -120,6 +120,7 @@ begin
     room_id,
     avatar,
     age_group,
+    birth_date,
     country
   )
   values (
@@ -131,6 +132,7 @@ begin
     new.raw_user_meta_data->>'room_id',
     new.raw_user_meta_data->>'avatar',
     new.raw_user_meta_data->>'age_group',
+    nullif(new.raw_user_meta_data->>'birth_date', '')::date,
     coalesce(new.raw_user_meta_data->>'country', 'Brasil')
   )
   on conflict (id) do nothing;

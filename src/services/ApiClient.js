@@ -70,6 +70,38 @@ export class ApiClient {
     };
   }
 
+  async registerStudent({ name, email, password, ageGroup = "", birthDate = "" }) {
+    if (!this.usesSupabase) {
+      return this.request("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          role: "student",
+          ageGroup,
+          birthDate,
+        }),
+      });
+    }
+
+    return this.supabaseAuthRequest("/signup", {
+      method: "POST",
+      body: JSON.stringify({
+        email,
+        password,
+        data: {
+          name,
+          role: "student",
+          age_group: ageGroup,
+          birth_date: birthDate,
+          country: "Brasil",
+          firstAccess: false,
+        },
+      }),
+    });
+  }
+
   async getProfile(token, userId) {
     const result = await this.supabaseRequest(
       `/profiles?id=eq.${encodeURIComponent(userId)}&select=*`,

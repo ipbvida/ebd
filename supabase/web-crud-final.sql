@@ -63,6 +63,38 @@ as $$
   select age_group from public.profiles where id = auth.uid()
 $$;
 
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (
+    id, email, name, role, room, room_id, avatar, age_group, birth_date, country
+  )
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'name', new.email),
+    coalesce(new.raw_user_meta_data->>'role', 'student'),
+    new.raw_user_meta_data->>'room',
+    new.raw_user_meta_data->>'room_id',
+    new.raw_user_meta_data->>'avatar',
+    new.raw_user_meta_data->>'age_group',
+    nullif(new.raw_user_meta_data->>'birth_date', '')::date,
+    coalesce(new.raw_user_meta_data->>'country', 'Brasil')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_user();
+
 drop policy if exists records_select_policy on public.ebd_records;
 create policy records_select_policy
 on public.ebd_records for select
