@@ -1,0 +1,136 @@
+{
+  "rooms": [
+    {
+      "id": "room-demo-jovens",
+      "name": "EBD Jovens Demo",
+      "ageGroup": "Jovens",
+      "description": "Sala de teste para validar aulas, atividades e importacao.",
+      "icon": "bi-flower1",
+      "image": "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=75",
+      "teacherIds": ["teacher-demo-ana"],
+      "studentIds": ["student-demo-lucas"]
+    }
+  ],
+  "users": [
+    {
+      "id": "teacher-demo-ana",
+      "name": "Professora Ana Demo",
+      "email": "prof.demo@ipv.com.br",
+      "role": "teacher",
+      "room": "EBD Jovens Demo"
+    },
+    {
+      "id": "student-demo-lucas",
+      "name": "Lucas Aluno Demo",
+      "email": "aluno.demo@ipv.com.br",
+      "role": "student",
+      "room": "EBD Jovens Demo"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "lesson-demo-caca-palavras",
+      "title": "Teste de Caça-palavras",
+      "description": "Aula de teste para validar selecao, correcao e feedback.",
+      "room": "EBD Jovens Demo",
+      "roomId": "room-demo-jovens",
+      "type": "home",
+      "duration": 15,
+      "openDate": "2026-06-28",
+      "dueDate": "2026-07-04",
+      "visibility": "public",
+      "published": true,
+      "creatorId": "teacher-demo-ana",
+      "creatorName": "Professora Ana Demo",
+      "image": "https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&w=900&q=75",
+      "activities": [
+        {
+          "id": "activity-demo-wordsearch",
+          "kind": "Caça-palavras",
+          "title": "Encontre a palavra",
+          "instructions": "Selecione somente a palavra AMOR. Letras extras devem impedir a conclusao.",
+          "points": 10,
+          "required": true,
+          "words": ["AMOR"],
+          "gridSize": 8,
+          "allowDiagonal": false,
+          "allowReverse": false
+        },
+        {
+          "id": "activity-demo-quiz",
+          "kind": "Quiz",
+          "title": "Quiz de teste",
+          "instructions": "Marque a alternativa correta.",
+          "points": 10,
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Qual palavra esta no caça-palavras?",
+              "options": [
+                { "text": "AMOR", "correct": true },
+                { "text": "MEDO", "correct": false },
+                { "text": "OURO", "correct": false }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "activity-demo-termo",
+          "kind": "Termo bíblico",
+          "title": "Termo bíblico",
+          "instructions": "Descubra a palavra bíblica secreta.",
+          "points": 10,
+          "required": true,
+          "targetWord": "GRAÇA",
+          "maxAttempts": 6,
+          "hints": ["Favor imerecido de Deus"]
+        },
+        {
+          "id": "activity-demo-contexto",
+          "kind": "Contexto bíblico",
+          "title": "Contexto bíblico",
+          "instructions": "Leia a pista e responda o conceito.",
+          "points": 10,
+          "required": true,
+          "prompt": "Favor imerecido de Deus que salva o pecador.",
+          "acceptedAnswers": ["graça", "graca"],
+          "contextClues": ["Não vem de obras", "É dom de Deus"]
+        }
+      ]
+    },
+    {
+      "id": "lesson-demo-live",
+      "title": "Aula ao vivo Demo",
+      "description": "Aula ao vivo vinculada a sala demo.",
+      "room": "EBD Jovens Demo",
+      "roomId": "room-demo-jovens",
+      "type": "live",
+      "duration": 60,
+      "openDate": "2026-06-28",
+      "dueDate": "2026-06-28",
+      "visibility": "public",
+      "published": true,
+      "creatorId": "teacher-demo-ana",
+      "creatorName": "Professora Ana Demo",
+      "image": "https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=900&q=75",
+      "activities": [
+        {
+          "id": "activity-demo-truefalse",
+          "kind": "Verdadeiro ou falso",
+          "title": "Aquecimento ao vivo",
+          "instructions": "Responda antes da conversa em sala.",
+          "points": 10,
+          "required": true,
+          "enabled": true,
+          "statements": [
+            {
+              "prompt": "A aula ao vivo aparece na sala vinculada.",
+              "answer": true,
+              "explanation": "A aula esta ligada por room/roomId."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

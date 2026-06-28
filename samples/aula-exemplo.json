@@ -1,0 +1,68 @@
+{
+  "title": "O fruto do Espírito",
+  "type": "home",
+  "room": "EBD Jovens",
+  "openDate": "2026-06-28",
+  "dueDate": "2026-07-04",
+  "description": "Atividades da semana relacionadas à mensagem de domingo.",
+  "image": "https://exemplo.com/capa.jpg",
+  "video": {
+    "youtubeUrl": "https://youtube.com/watch?v=VIDEO_ID",
+    "start": "00:45",
+    "end": "05:30"
+  },
+  "activities": [
+    {
+      "kind": "Quiz",
+      "title": "Revisão",
+      "instructions": "Marque a alternativa correta.",
+      "points": 10,
+      "questions": [
+        {
+          "prompt": "Onde está a lista do fruto do Espírito?",
+          "options": [
+            { "text": "Gálatas 5", "correct": true },
+            { "text": "João 3", "correct": false },
+            { "text": "Salmo 23", "correct": false }
+          ],
+          "explanation": "Gálatas 5:22-23 apresenta o fruto do Espírito."
+        }
+      ]
+    },
+    {
+      "kind": "Verdadeiro ou falso",
+      "title": "Afirmações",
+      "instructions": "Leia cada frase e marque se é verdadeira ou falsa.",
+      "points": 10,
+      "statements": [
+        {
+          "prompt": "Domínio próprio faz parte do fruto do Espírito.",
+          "answer": true,
+          "explanation": "A lista termina com mansidão e domínio próprio."
+        }
+      ]
+    },
+    {
+      "kind": "Caça-palavras",
+      "title": "Encontre as palavras",
+      "instructions": "Selecione na grade as palavras relacionadas ao texto.",
+      "points": 10,
+      "gridSize": 10,
+      "allowDiagonal": true,
+      "allowReverse": false,
+      "words": ["AMOR", "PAZ", "BONDADE"]
+    },
+    {
+      "kind": "Missão prática",
+      "title": "Pratique durante a semana",
+      "instructions": "Escolha uma característica e registre como você a praticou.",
+      "points": 10,
+      "challenge": "Escolha uma característica e registre como você a praticou.",
+      "evidenceType": "text_or_image",
+      "rubric": "Aplicação prática, sinceridade e evidência enviada."
+    }
+  ],
+  "visibility": "public",
+  "creatorName": "Professor responsável",
+  "creatorId": "teacher-id"
+}
