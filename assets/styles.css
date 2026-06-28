@@ -25,9 +25,13 @@
 
 .install-banner{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:.8rem;margin-bottom:1rem;padding:.8rem;border:1px solid #cabdf7;background:linear-gradient(135deg,#f7f3ff,#fff);border-radius:16px;box-shadow:0 10px 28px rgba(42,30,91,.08)}.dark .install-banner{background:#211d32}.install-banner-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--primary-soft);color:var(--primary);font-size:1.25rem}.install-banner div{display:flex;flex-direction:column;min-width:0}.install-banner small{color:var(--muted);font-size:.75rem}
 .status-badge.live{background:#ffe3e6!important;color:#b4232f!important}.room-card.isLive{border-color:#ef5261!important}.room-card.isLive .room-cover{box-shadow:inset 0 0 0 2px rgba(220,53,69,.35)}.lesson-card h3,.room-card h2,.panel h2,.page-heading h1{overflow-wrap:anywhere}.student-row{min-width:0}.student-row>div{min-width:0}.student-row strong,.student-row small{overflow:hidden;text-overflow:ellipsis}
+.btn{white-space:nowrap;line-height:1.15}.btn-lg{font-size:1rem;padding:.78rem 1rem}.heading-actions .btn,.lesson-foot .btn,.room-actions .btn{min-height:40px}.lesson-card,.room-card,.panel{min-width:0}.lesson-foot{gap:.55rem;flex-wrap:wrap}.lesson-foot .d-flex{flex-wrap:wrap}.lesson-results-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}.lesson-results-mini span{min-width:0;text-align:center}.lesson-results-mini strong{display:block}.segmented button{white-space:nowrap}.room-hero{border-radius:18px!important;min-height:220px;background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:1.35rem;color:#fff;overflow:hidden}.room-hero h2{font-size:clamp(1.55rem,4vw,2.4rem);margin:.5rem 0 0;color:#fff}.room-hero .soft-badge{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(8px)}
 
 @media(max-width:700px){
   .install-banner{grid-template-columns:auto 1fr auto;padding:.7rem}.install-banner .icon-btn{display:none}.install-banner small{font-size:.68rem}.install-banner .btn{padding:.5rem .65rem}
+  .page-heading h1{font-size:1.75rem;line-height:1.1}.page-heading p:last-child{font-size:.98rem}.btn{font-size:.86rem;padding:.58rem .72rem}.btn-lg{font-size:.95rem}.heading-actions{gap:.5rem}.heading-actions .btn{font-size:.8rem}.segmented button{font-size:.82rem;padding:.5rem .55rem}.ebd-global-tooltip{display:none!important}
+  .lesson-grid{gap:.75rem}.lesson-card{border-radius:16px}.lesson-results-mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}.lesson-results-mini span{padding:.48rem .35rem;border-radius:10px;font-size:.72rem}.lesson-foot{align-items:stretch}.lesson-foot .soft-badge{min-width:0}.lesson-foot .d-flex{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:.45rem}.lesson-foot .btn{width:100%;min-width:0;font-size:.82rem;padding:.54rem .45rem}.lesson-foot .btn i{margin:0}
+  .room-hero{margin-inline:-.2rem;border-radius:16px!important;min-height:170px;padding:1rem}
   .room-grid.view-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
   .room-grid.view-grid .room-card.rich{display:flex;flex-direction:column;border-radius:16px;overflow:hidden}
   .room-grid.view-grid .room-cover{min-height:76px;padding:.5rem}
@@ -89,5 +93,11 @@
   .lesson-grid.view-compact .lesson-card{display:grid;grid-template-columns:54px minmax(0,1fr);min-height:58px;border-radius:13px}
   .lesson-grid.view-compact .lesson-cover{height:auto;min-height:58px;padding:.35rem}
   .lesson-grid.view-compact .lesson-body{padding:.45rem .55rem}
+  .lesson-grid.view-list .lesson-foot .d-flex,.lesson-grid.view-compact .lesson-foot .d-flex{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lesson-grid.view-list .lesson-results-mini,.lesson-grid.view-compact .lesson-results-mini{display:none}
+  .lesson-grid.view-grid .lesson-foot .d-flex{grid-template-columns:1fr}.lesson-grid.view-grid .lesson-foot .btn:not(:last-child){font-size:0}.lesson-grid.view-grid .lesson-foot .btn:not(:last-child) i{font-size:1rem}
+  .lesson-grid.view-list .lesson-foot,.lesson-grid.view-compact .lesson-foot{margin-top:.4rem}.lesson-grid.view-list .lesson-foot .soft-badge,.lesson-grid.view-compact .lesson-foot .soft-badge{font-size:.68rem;padding:.34rem .5rem}
+  .lesson-grid.view-list .lesson-foot .btn,.lesson-grid.view-compact .lesson-foot .btn{min-height:34px;font-size:.78rem}
+  .lesson-cover .privacy-badge,.lesson-cover .status-badge{max-width:88%;white-space:normal;line-height:1.05}
   .live-grid{gap:.75rem}.attendance-banner{align-items:flex-start;flex-direction:column}.attendance-banner .btn{width:100%;margin-left:0!important}.student-row{gap:.55rem}.student-row .btn{padding:.42rem .55rem;font-size:.72rem}.student-row strong{font-size:.86rem}.student-row small{font-size:.7rem;max-width:150px}
 }

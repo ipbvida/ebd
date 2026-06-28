@@ -2256,17 +2256,18 @@ export class EbdAppController {
       },
       toggleActivity(a) {
         a.enabled = !a.enabled;
-        if (a.enabled)
-          this.publishNotification({
-            title: "Atividade liberada",
-            message: `${a.title} foi liberada para responder.`,
-            icon: "bi-unlock",
-            room: this.currentLiveLesson?.room || this.activeRoom?.name,
-            roomId: this.currentLiveLesson?.roomId || this.activeRoom?.id,
-            lessonId: this.currentLiveLesson?.id,
-            role: "student",
-            type: "activity_enabled",
-          });
+        this.publishNotification({
+          title: a.enabled ? "Atividade liberada" : "Atividade bloqueada",
+          message: a.enabled
+            ? `${a.title} foi liberada para responder.`
+            : `${a.title} foi bloqueada pelo professor.`,
+          icon: a.enabled ? "bi-unlock" : "bi-lock",
+          room: this.currentLiveLesson?.room || this.activeRoom?.name,
+          roomId: this.currentLiveLesson?.roomId || this.activeRoom?.id,
+          lessonId: this.currentLiveLesson?.id,
+          role: "student",
+          type: a.enabled ? "activity_enabled" : "activity_disabled",
+        });
       },
       startActivity(a) {
         this.openActivityPlayer(a);
@@ -2369,7 +2370,7 @@ export class EbdAppController {
         if (controller.apiClient.isConfigured && this.session?.token) {
           await controller.apiClient
             .upsertRecord(this.session.token, "notification", notification)
-            .catch((error) => this.toast(`Falha ao notificar alunos: ${error.message}`, "error"));
+            .catch((error) => console.warn("Falha ao salvar notificacao", error));
         }
         if (this.notificationAppliesToUser(notification))
           this.addNotification(notification.title, notification.message, notification.icon);

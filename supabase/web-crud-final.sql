@@ -168,8 +168,15 @@ with check (
   )
   or (
     public.ebd_role() = 'student'
-    and kind in ('submission','attendance','notification_state','push_subscription')
+    and kind in ('submission','attendance','notification','notification_state','push_subscription')
     and (owner_id = auth.uid()::text or payload_json->>'userId' = auth.uid()::text)
+    and (
+      kind <> 'notification'
+      or (
+        coalesce(payload_json->>'role', '') = 'teacher'
+        and coalesce(payload_json->>'type', '') in ('room_join','student_presence','activity_submission')
+      )
+    )
   )
 );
 
@@ -610,8 +617,14 @@ begin
       raise exception 'Professor cria apenas alunos.';
     end if;
   elsif caller_role = 'student' then
-    if record_kind not in ('submission','attendance','notification_state','push_subscription') then
+    if record_kind not in ('submission','attendance','notification','notification_state','push_subscription') then
       raise exception 'Aluno nao pode salvar este tipo de registro.';
+    end if;
+    if record_kind = 'notification' and (
+      coalesce(record_payload->>'role', '') <> 'teacher'
+      or coalesce(record_payload->>'type', '') not in ('room_join','student_presence','activity_submission')
+    ) then
+      raise exception 'Aluno so pode notificar professores sobre entrada, presenca e entrega.';
     end if;
     if owner <> auth.uid()::text and coalesce(record_payload->>'userId','') <> auth.uid()::text then
       raise exception 'Aluno so pode salvar seus proprios registros.';
@@ -705,8 +718,7 @@ begin
     on conflict (provider, provider_id) do nothing;
   else
     update auth.users
-    set encrypted_password = crypt('ALTERE_ESTA_SENHA_ANTES_DE_EXECUTAR', gen_salt('bf')),
-        raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) ||
+    set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) ||
           jsonb_build_object('name','Administrador EBD Vida','role','admin','room','Todas as salas','roomIds','[]'::jsonb,'firstAccess',false),
         email_confirmed_at = coalesce(email_confirmed_at, now()),
         updated_at = now()
