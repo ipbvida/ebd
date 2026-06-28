@@ -86,6 +86,7 @@
               <button class="notification-item" @click="profileOpen=false; view='profile'"><span class="notification-icon"><i class="bi bi-person-circle"></i></span><span><strong>Meu perfil</strong><small>Dados pessoais e preferências</small></span></button>
               <button class="notification-item" x-show="isAdmin" x-cloak @click="profileOpen=false; view='users'"><span class="notification-icon"><i class="bi bi-person-gear"></i></span><span><strong>Administração</strong><small>Usuários, acessos e permissões</small></span></button>
               <button class="notification-item" x-show="canManage" x-cloak @click="profileOpen=false; view='reports'"><span class="notification-icon"><i class="bi bi-bar-chart"></i></span><span><strong>Relatórios</strong><small>Resultados e acompanhamento</small></span></button>
+              <button class="notification-item" @click="clearAppCache()"><span class="notification-icon"><i class="bi bi-arrow-clockwise"></i></span><span><strong>Limpar cache</strong><small>Forçar carregar a última versão</small></span></button>
               <button class="notification-item text-danger" @click="logout()"><span class="notification-icon"><i class="bi bi-box-arrow-left"></i></span><span><strong>Sair</strong><small>Encerrar sessão</small></span></button>
             </div>
           </header>

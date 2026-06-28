@@ -969,6 +969,26 @@ export class EbdAppController {
         this.currentUser = {};
         this.view = "dashboard";
       },
+      async clearAppCache() {
+        this.profileOpen = false;
+        this.toast("Limpando cache e buscando a versão mais recente...", "info");
+        try {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((key) => caches.delete(key)));
+          }
+          if ("serviceWorker" in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations.map((registration) => registration.unregister()));
+          }
+        } catch (error) {
+          console.warn("Falha ao limpar cache", error);
+        } finally {
+          const url = new URL(window.location.href);
+          url.searchParams.set("v", Date.now().toString());
+          window.location.replace(url.toString());
+        }
+      },
       async loadRemoteRecords() {
         if (!controller.apiClient.isConfigured || !this.session?.token) return;
         const records = await controller.apiClient.listRecords(this.session.token);
@@ -1071,9 +1091,6 @@ export class EbdAppController {
               : user,
           );
           localStorage.setItem("ebd_session", JSON.stringify(this.session));
-          if (this.currentUser.firstAccess) {
-            this.toast("Primeiro acesso: confira seus dados e solicite troca de senha se necessário.", "info");
-          }
         }
         if (this.isAdmin) {
           const resetNotifications = this.passwordResetRequests
